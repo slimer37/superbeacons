@@ -14,7 +14,7 @@ kuma = "21.0.8+1.21"
 [libraries]
 minecraft = { module = "com.mojang:minecraft", version.ref = "minecraft" }
 # Parchment adds human-readable names to parameters. You can find the latest version at: https://parchmentmc.org/docs/getting-started
-parchment = { module = "org.parchmentmc.data:parchment-1.21.10", version = "2025.10.12" }
+parchment = { module = "org.parchmentmc.data:parchment-1.21.1", version = "2024.11.17" }
 
 balmCommon = { module = "net.blay09.mods:balm-common", version.ref = "balm" }
 balmNeoForge = { module = "net.blay09.mods:balm-neoforge", version.ref = "balm" }
