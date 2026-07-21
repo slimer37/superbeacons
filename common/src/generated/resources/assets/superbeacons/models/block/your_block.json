@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "superbeacons:block/your_block_down",
+    "east": "superbeacons:block/your_block_east",
+    "north": "superbeacons:block/your_block_north",
+    "particle": "superbeacons:block/your_block_particle",
+    "south": "superbeacons:block/your_block_south",
+    "up": "superbeacons:block/your_block_up",
+    "west": "superbeacons:block/your_block_west"
+  }
+}
