@@ -19,11 +19,18 @@ public class SurvivalFlightEffect extends MobEffect {
     }
 
     @Override
-    public void onEffectAdded(LivingEntity livingEntity, int amplifier) {
-        if (livingEntity instanceof Player player) {
+    public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
+        return true;
+    }
+
+    @Override
+    public boolean applyEffectTick(LivingEntity livingEntity, int amplifier) {
+        if (livingEntity instanceof Player player && !player.getAbilities().mayfly) {
             player.getAbilities().mayfly = true;
             player.onUpdateAbilities();
         }
+
+        return super.applyEffectTick(livingEntity, amplifier);
     }
 
     public static <T extends Entity> void onEffectRemoved(T entity, MobEffectInstance instance) {
