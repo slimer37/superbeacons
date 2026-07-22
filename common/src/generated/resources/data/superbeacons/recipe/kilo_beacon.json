@@ -2,17 +2,20 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "D": {
+    "#": {
       "item": "minecraft:diamond"
     },
-    "S": {
-      "item": "minecraft:stick"
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "N": {
+      "item": "minecraft:netherite_block"
     }
   },
   "pattern": [
-    "DDD",
-    "SSS",
-    "DDD"
+    "GGG",
+    "G#G",
+    "NNN"
   ],
   "result": {
     "count": 1,

@@ -28,6 +28,7 @@ public class ModRecipeProvider extends FabricRecipeProvider {
                 .pattern("DDD")
                 .define('D', Items.DIAMOND)
                 .define('S', Items.STICK)
+        shaped(RecipeCategory.MISC, ModBlocks.KILO_BEACON)
                 .unlockedBy("has_diamond", has(Items.DIAMOND))
                 .save(exporter);
 

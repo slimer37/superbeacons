@@ -15,6 +15,6 @@ public class ModBlockTagProvider extends FabricTagProvider.BlockTagProvider {
 
     @Override
     protected void addTags(HolderLookup.Provider arg) {
-        getOrCreateTagBuilder(ModBlockTags.YOUR_TAG).add(ModBlocks.yourBlock.asBlock());
+        getOrCreateTagBuilder(ModBlockTags.SUPER_BEACONS).add(ModBlocks.KILO_BEACON.asBlock());
     }
 }

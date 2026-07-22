@@ -7,5 +7,5 @@ import net.minecraft.world.level.block.Block;
 import static com.slimer37.superbeacons.SuperBeacons.id;
 
 public class ModBlockTags {
-    public static final TagKey<Block> YOUR_TAG = TagKey.create(Registries.BLOCK, id("your_tag"));
+    public static final TagKey<Block> SUPER_BEACONS = TagKey.create(Registries.BLOCK, id("super_beacons"));
 }
