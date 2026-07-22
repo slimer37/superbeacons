@@ -7,7 +7,7 @@
   "mixins": [
   ],
   "client": [
-    "MinecraftMixin"
+    "SurvivalFlightMixin"
   ],
   "injectors": {
     "defaultRequire": 1
