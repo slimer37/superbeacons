@@ -15,5 +15,6 @@ public class ModBlockLootTableProvider extends FabricBlockLootTableProvider {
     @Override
     public void generate() {
         dropSelf(ModBlocks.KILO_BEACON.asBlock());
+        dropSelf(ModBlocks.NETHER_STAR_BLOCK.asBlock());
     }
 }

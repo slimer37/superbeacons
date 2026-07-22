@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import com.slimer37.superbeacons.SuperBeacons;
 import com.slimer37.superbeacons.block.ModBlocks;
@@ -22,21 +23,28 @@ public class ModRecipeProvider extends FabricRecipeProvider {
 
     @Override
     public void buildRecipes(RecipeOutput exporter) {
-        shaped(RecipeCategory.DECORATIONS, ModBlocks.yourBlock)
-                .pattern("DDD")
-                .pattern("SSS")
-                .pattern("DDD")
-                .define('D', Items.DIAMOND)
-                .define('S', Items.STICK)
         shaped(RecipeCategory.MISC, ModBlocks.KILO_BEACON)
-                .unlockedBy("has_diamond", has(Items.DIAMOND))
+                .pattern("GGG")
+                .pattern("G#G")
+                .pattern("NNN")
+                .define('#', ModBlocks.NETHER_STAR_BLOCK)
+                .define('G', Items.GLASS)
+                .define('N', Items.NETHERITE_BLOCK)
+                .unlockedBy(getHasName(ModBlocks.NETHER_STAR_BLOCK), has(ModBlocks.NETHER_STAR_BLOCK))
                 .save(exporter);
 
-        shapeless(RecipeCategory.DECORATIONS, ModItems.yourItem)
-                .requires(Items.DIAMOND)
-                .requires(Items.BONE_MEAL)
-                .unlockedBy("has_bone_meal", has(Items.BONE_MEAL))
-                .save(exporter);
+        shaped(RecipeCategory.MISC, ModBlocks.NETHER_STAR_BLOCK)
+                .pattern("SSS")
+                .pattern("SSS")
+                .pattern("SSS")
+                .define('S', Items.NETHER_STAR)
+                .unlockedBy(getHasName(Items.NETHER_STAR), has(Items.NETHER_STAR))
+                .save(exporter, "compress_nether_star_block");
+
+        shapeless(RecipeCategory.MISC, Items.NETHER_STAR, 9)
+                .requires(ModBlocks.NETHER_STAR_BLOCK)
+                .unlockedBy(getHasName(ModBlocks.NETHER_STAR_BLOCK), has(ModBlocks.NETHER_STAR_BLOCK))
+                .save(exporter, "decompress_nether_star_block");
     }
 
     @Override

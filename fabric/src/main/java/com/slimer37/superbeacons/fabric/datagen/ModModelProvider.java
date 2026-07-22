@@ -16,6 +16,7 @@ public class ModModelProvider extends FabricModelProvider {
     @Override
     public void generateBlockStateModels(BlockModelGenerators generator) {
         CustomBlockStateModelGenerator.createBeacon(ModBlocks.KILO_BEACON.asBlock(), generator);
+        generator.createTrivialCube(ModBlocks.NETHER_STAR_BLOCK.asBlock());
     }
 
     @Override

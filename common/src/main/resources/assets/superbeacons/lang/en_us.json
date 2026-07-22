@@ -1,5 +1,6 @@
 {
   "tab.superbeacons.main": "Super Beacons",
+  "block.superbeacons.nether_star_block": "Block of Nether Star",
   "block.superbeacons.kilo_beacon": "Kilo-Beacon",
   "effect.superbeacons.survival_flight": "Creative Hover"
 }

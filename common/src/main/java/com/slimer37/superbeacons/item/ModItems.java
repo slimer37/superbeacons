@@ -21,6 +21,7 @@ public class ModItems {
                         .icon(() -> ModBlocks.KILO_BEACON.createStack())
                         .displayItems((displayParameters, output) -> {
                             output.accept(ModBlocks.KILO_BEACON);
+                            output.accept(ModBlocks.NETHER_STAR_BLOCK);
                         })
         );
     }
