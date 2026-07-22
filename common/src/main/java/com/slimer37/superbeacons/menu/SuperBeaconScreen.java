@@ -1,0 +1,320 @@
+package com.slimer37.superbeacons.menu;
+
+import com.google.common.collect.Lists;
+import com.slimer37.superbeacons.block.beacons.entity.SuperBeaconBlockEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.Holder;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.protocol.game.ServerboundSetBeaconPacket;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerListener;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+import java.util.Optional;
+
+public class SuperBeaconScreen extends AbstractContainerScreen<SuperBeaconMenu> {
+    private static final ResourceLocation BEACON_LOCATION = ResourceLocation.withDefaultNamespace("textures/gui/container/beacon.png");
+    static final ResourceLocation BUTTON_DISABLED_SPRITE = ResourceLocation.withDefaultNamespace("container/beacon/button_disabled");
+    static final ResourceLocation BUTTON_SELECTED_SPRITE = ResourceLocation.withDefaultNamespace("container/beacon/button_selected");
+    static final ResourceLocation BUTTON_HIGHLIGHTED_SPRITE = ResourceLocation.withDefaultNamespace("container/beacon/button_highlighted");
+    static final ResourceLocation BUTTON_SPRITE = ResourceLocation.withDefaultNamespace("container/beacon/button");
+    static final ResourceLocation CONFIRM_SPRITE = ResourceLocation.withDefaultNamespace("container/beacon/confirm");
+    static final ResourceLocation CANCEL_SPRITE = ResourceLocation.withDefaultNamespace("container/beacon/cancel");
+    private static final Component PRIMARY_EFFECT_LABEL = Component.translatable("block.minecraft.beacon.primary");
+    private static final Component SECONDARY_EFFECT_LABEL = Component.translatable("block.minecraft.beacon.secondary");
+    private final List<BeaconButton> beaconButtons = Lists.newArrayList();
+    @Nullable
+    Holder<MobEffect> primary;
+    @Nullable
+    Holder<MobEffect> secondary;
+
+    public SuperBeaconScreen(SuperBeaconMenu menu, Inventory playerInventory, Component title) {
+        super(menu, playerInventory, title);
+        this.imageWidth = 230;
+        this.imageHeight = 219;
+        menu.addSlotListener(new ContainerListener() {
+            @Override
+            public void slotChanged(AbstractContainerMenu containerToSend, int dataSlotIndex, ItemStack stack) {
+            }
+
+            @Override
+            public void dataChanged(AbstractContainerMenu containerMenu, int dataSlotIndex, int value) {
+                SuperBeaconScreen.this.primary = menu.getPrimaryEffect();
+                SuperBeaconScreen.this.secondary = menu.getSecondaryEffect();
+            }
+        });
+    }
+
+    private <T extends AbstractWidget & BeaconButton> void addBeaconButton(T beaconButton) {
+        this.addRenderableWidget(beaconButton);
+        this.beaconButtons.add(beaconButton);
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        this.beaconButtons.clear();
+        this.addBeaconButton(new BeaconConfirmButton(this.leftPos + 164, this.topPos + 107));
+        this.addBeaconButton(new BeaconCancelButton(this.leftPos + 190, this.topPos + 107));
+
+        // Primary powers
+        for (int i = 0; i <= 2; i++) {
+            int rowCount = SuperBeaconBlockEntity.BEACON_EFFECTS.get(i).size();
+            int spacing = 2;
+            int rowWidth = rowCount * 22 + (rowCount - 1) * spacing;
+
+            for (int j = 0; j < rowCount; j++) {
+                Holder<MobEffect> holder = (Holder<MobEffect>)((List) SuperBeaconBlockEntity.BEACON_EFFECTS.get(i)).get(j);
+                BeaconPowerButton beaconPowerButton = new BeaconPowerButton(
+                        this.leftPos + 76 + j * 24 - rowWidth / 2, this.topPos + 22 + i * 25, holder, true, i
+                );
+                beaconPowerButton.active = false;
+                this.addBeaconButton(beaconPowerButton);
+            }
+        }
+
+        // Secondary powers
+        int j = ((List)SuperBeaconBlockEntity.BEACON_EFFECTS.get(3)).size() + 1;
+        int k = j * 22 + (j - 1) * 2;
+
+        for (int l = 0; l < j - 1; l++) {
+            Holder<MobEffect> holder = (Holder<MobEffect>)((List)SuperBeaconBlockEntity.BEACON_EFFECTS.get(3)).get(l);
+            BeaconPowerButton beaconPowerButton = new BeaconPowerButton(
+                    this.leftPos + 167 + l * 24 - k / 2, this.topPos + 47, holder, false, 3
+            );
+            beaconPowerButton.active = false;
+            this.addBeaconButton(beaconPowerButton);
+        }
+
+        Holder<MobEffect> holder2 = (Holder<MobEffect>)((List)SuperBeaconBlockEntity.BEACON_EFFECTS.get(0)).get(0);
+        BeaconPowerButton beaconPowerButton2 = new BeaconUpgradePowerButton(
+                this.leftPos + 167 + (j - 1) * 24 - k / 2, this.topPos + 47, holder2
+        );
+        beaconPowerButton2.visible = false;
+        this.addBeaconButton(beaconPowerButton2);
+    }
+
+    @Override
+    public void containerTick() {
+        super.containerTick();
+        this.updateButtons();
+    }
+
+    void updateButtons() {
+        int i = this.menu.getLevels();
+        this.beaconButtons.forEach(beaconButton -> beaconButton.updateStatus(i));
+    }
+
+    @Override
+    protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+        guiGraphics.drawCenteredString(this.font, PRIMARY_EFFECT_LABEL, 62, 10, 14737632);
+        guiGraphics.drawCenteredString(this.font, SECONDARY_EFFECT_LABEL, 169, 10, 14737632);
+    }
+
+    @Override
+    protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
+        int i = (this.width - this.imageWidth) / 2;
+        int j = (this.height - this.imageHeight) / 2;
+        guiGraphics.blit(BEACON_LOCATION, i, j, 0, 0, this.imageWidth, this.imageHeight);
+        guiGraphics.pose().pushPose();
+        guiGraphics.pose().translate(0.0F, 0.0F, 100.0F);
+        guiGraphics.renderItem(new ItemStack(Items.NETHERITE_INGOT), i + 20, j + 109);
+        guiGraphics.renderItem(new ItemStack(Items.EMERALD), i + 41, j + 109);
+        guiGraphics.renderItem(new ItemStack(Items.DIAMOND), i + 41 + 22, j + 109);
+        guiGraphics.renderItem(new ItemStack(Items.GOLD_INGOT), i + 42 + 44, j + 109);
+        guiGraphics.renderItem(new ItemStack(Items.IRON_INGOT), i + 42 + 66, j + 109);
+        guiGraphics.pose().popPose();
+    }
+
+    @Override
+    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        super.render(guiGraphics, mouseX, mouseY, partialTick);
+        this.renderTooltip(guiGraphics, mouseX, mouseY);
+    }
+
+    interface BeaconButton {
+        void updateStatus(int beaconTier);
+    }
+
+    class BeaconCancelButton extends BeaconSpriteScreenButton {
+        public BeaconCancelButton(final int x, final int y) {
+            super(x, y, SuperBeaconScreen.CANCEL_SPRITE, CommonComponents.GUI_CANCEL);
+        }
+
+        @Override
+        public void onPress() {
+            SuperBeaconScreen.this.minecraft.player.closeContainer();
+        }
+
+        @Override
+        public void updateStatus(int beaconTier) {
+        }
+    }
+
+    class BeaconConfirmButton extends BeaconSpriteScreenButton {
+        public BeaconConfirmButton(final int x, final int y) {
+            super(x, y, SuperBeaconScreen.CONFIRM_SPRITE, CommonComponents.GUI_DONE);
+        }
+
+        @Override
+        public void onPress() {
+            SuperBeaconScreen.this.minecraft
+                    .getConnection()
+                    .send(new ServerboundSetBeaconPacket(Optional.ofNullable(SuperBeaconScreen.this.primary), Optional.ofNullable(SuperBeaconScreen.this.secondary)));
+            SuperBeaconScreen.this.minecraft.player.closeContainer();
+        }
+
+        @Override
+        public void updateStatus(int beaconTier) {
+            this.active = SuperBeaconScreen.this.menu.hasPayment() && SuperBeaconScreen.this.primary != null;
+        }
+    }
+
+    class BeaconPowerButton extends BeaconScreenButton {
+        private final boolean isPrimary;
+        protected final int tier;
+        private Holder<MobEffect> effect;
+        private TextureAtlasSprite sprite;
+
+        public BeaconPowerButton(final int x, final int y, final Holder<MobEffect> effect, final boolean isPrimary, final int tier) {
+            super(x, y);
+            this.isPrimary = isPrimary;
+            this.tier = tier;
+            this.setEffect(effect);
+        }
+
+        protected void setEffect(Holder<MobEffect> effect) {
+            this.effect = effect;
+            this.sprite = Minecraft.getInstance().getMobEffectTextures().get(effect);
+            this.setTooltip(Tooltip.create(this.createEffectDescription(effect), null));
+        }
+
+        protected MutableComponent createEffectDescription(Holder<MobEffect> effect) {
+            return Component.translatable(effect.value().getDescriptionId());
+        }
+
+        @Override
+        public void onPress() {
+            if (!this.isSelected()) {
+                if (this.isPrimary) {
+                    SuperBeaconScreen.this.primary = this.effect;
+                } else {
+                    SuperBeaconScreen.this.secondary = this.effect;
+                }
+
+                SuperBeaconScreen.this.updateButtons();
+            }
+        }
+
+        @Override
+        protected void renderIcon(GuiGraphics guiGraphics) {
+            guiGraphics.blit(this.getX() + 2, this.getY() + 2, 0, 18, 18, this.sprite);
+        }
+
+        @Override
+        public void updateStatus(int beaconTier) {
+            this.active = this.tier < beaconTier;
+            this.setSelected(this.effect.equals(this.isPrimary ? SuperBeaconScreen.this.primary : SuperBeaconScreen.this.secondary));
+        }
+
+        @Override
+        protected MutableComponent createNarrationMessage() {
+            return this.createEffectDescription(this.effect);
+        }
+    }
+
+    abstract static class BeaconScreenButton extends AbstractButton implements BeaconButton {
+        private boolean selected;
+
+        protected BeaconScreenButton(int x, int y) {
+            super(x, y, 22, 22, CommonComponents.EMPTY);
+        }
+
+        protected BeaconScreenButton(int x, int y, Component message) {
+            super(x, y, 22, 22, message);
+        }
+
+        @Override
+        public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+            ResourceLocation resourceLocation;
+            if (!this.active) {
+                resourceLocation = SuperBeaconScreen.BUTTON_DISABLED_SPRITE;
+            } else if (this.selected) {
+                resourceLocation = SuperBeaconScreen.BUTTON_SELECTED_SPRITE;
+            } else if (this.isHoveredOrFocused()) {
+                resourceLocation = SuperBeaconScreen.BUTTON_HIGHLIGHTED_SPRITE;
+            } else {
+                resourceLocation = SuperBeaconScreen.BUTTON_SPRITE;
+            }
+
+            guiGraphics.blitSprite(resourceLocation, this.getX(), this.getY(), this.width, this.height);
+            this.renderIcon(guiGraphics);
+        }
+
+        protected abstract void renderIcon(GuiGraphics guiGraphics);
+
+        public boolean isSelected() {
+            return this.selected;
+        }
+
+        public void setSelected(boolean selected) {
+            this.selected = selected;
+        }
+
+        @Override
+        public void updateWidgetNarration(NarrationElementOutput narrationElementOutput) {
+            this.defaultButtonNarrationText(narrationElementOutput);
+        }
+    }
+
+    abstract static class BeaconSpriteScreenButton extends BeaconScreenButton {
+        private final ResourceLocation sprite;
+
+        protected BeaconSpriteScreenButton(int x, int y, ResourceLocation sprite, Component message) {
+            super(x, y, message);
+            this.sprite = sprite;
+        }
+
+        @Override
+        protected void renderIcon(GuiGraphics guiGraphics) {
+            guiGraphics.blitSprite(this.sprite, this.getX() + 2, this.getY() + 2, 18, 18);
+        }
+    }
+
+    class BeaconUpgradePowerButton extends BeaconPowerButton {
+        public BeaconUpgradePowerButton(final int x, final int y, final Holder<MobEffect> effect) {
+            super(x, y, effect, false, 3);
+        }
+
+        @Override
+        protected MutableComponent createEffectDescription(Holder<MobEffect> effect) {
+            return Component.translatable(effect.value().getDescriptionId()).append(" II");
+        }
+
+        @Override
+        public void updateStatus(int beaconTier) {
+            if (SuperBeaconScreen.this.primary != null) {
+                this.visible = true;
+                this.setEffect(SuperBeaconScreen.this.primary);
+                super.updateStatus(beaconTier);
+            } else {
+                this.visible = false;
+            }
+        }
+    }
+}

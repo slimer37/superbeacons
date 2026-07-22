@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "superbeacons:block/kilo_beacon"
+    }
+  }
+}
