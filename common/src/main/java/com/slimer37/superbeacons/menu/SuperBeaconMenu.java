@@ -1,8 +1,11 @@
 package com.slimer37.superbeacons.menu;
 
-import com.slimer37.superbeacons.block.ModBlocks;
+import com.slimer37.superbeacons.block.beacons.entity.SuperBeaconBlockEntity;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -29,6 +32,15 @@ public class SuperBeaconMenu extends AbstractContainerMenu {
     private final PaymentSlot paymentSlot;
     private final ContainerLevelAccess access;
     private final ContainerData beaconData;
+    private final SuperBeaconBlockEntity beaconBlockEntity;
+
+    public record Data(BlockPos pos) {
+    }
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, Data> STREAM_CODEC = StreamCodec.composite(
+            BlockPos.STREAM_CODEC,
+            Data::pos,
+            Data::new);
 
     private final Container beacon = new SimpleContainer(1) {
         @Override
@@ -42,19 +54,15 @@ public class SuperBeaconMenu extends AbstractContainerMenu {
         }
     };
 
-    public SuperBeaconMenu(int containerId, Inventory inventory) {
-        this(containerId, inventory, new SimpleContainerData(DATA_COUNT), ContainerLevelAccess.NULL);
-    }
-
-    public SuperBeaconMenu(int containerId, Inventory inventory, ContainerData beaconData, ContainerLevelAccess access) {
-        super(ModMenus.SUPER_BEACON_MENU.value(), containerId);
-        checkContainerDataCount(beaconData, DATA_COUNT);
-        this.beaconData = beaconData;
-        this.access = access;
+    public SuperBeaconMenu(int containerId, Inventory inventory, SuperBeaconBlockEntity beaconBlockEntity) {
+        super(ModMenuTypes.SUPER_BEACON_MENU.value(), containerId);
+        this.beaconData = beaconBlockEntity.dataAccess;
+        this.beaconBlockEntity = beaconBlockEntity;
+        this.access = ContainerLevelAccess.create(inventory.player.level(), beaconBlockEntity.getBlockPos());
         this.paymentSlot = new PaymentSlot(this.beacon, 0, 136, 110);
         this.addSlot(this.paymentSlot);
         this.addDataSlots(beaconData);
-        int slotSpacing = 18;
+        final int slotSpacing = 18;
 
         // inventory (9-35)
         for (int k = 0; k < 3; k++) {
@@ -82,7 +90,7 @@ public class SuperBeaconMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return stillValid(this.access, player, ModBlocks.KILO_BEACON.asBlock());
+        return Container.stillValidBlockEntity(beaconBlockEntity, player);
     }
 
     @Override

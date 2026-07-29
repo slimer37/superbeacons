@@ -2,7 +2,8 @@ package com.slimer37.superbeacons;
 
 import com.slimer37.superbeacons.block.ModBlockEntities;
 import com.slimer37.superbeacons.effects.ModEffects;
-import com.slimer37.superbeacons.menu.ModMenus;
+import com.slimer37.superbeacons.menu.ModMenuTypes;
+import com.slimer37.superbeacons.networking.ModPackets;
 import net.blay09.mods.balm.api.Balm;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -23,7 +24,7 @@ public class SuperBeacons {
     }
 
     public static SuperBeaconsConfig config() {
-        return Balm.getConfig().getActiveConfig(SuperBeaconsConfig.class);
+        return Balm.config().getActiveConfig(SuperBeaconsConfig.class);
     }
 
     public static void initialize(BalmRegistrars registrars) {
@@ -34,7 +35,9 @@ public class SuperBeacons {
         registrars.creativeModeTabs(ModItems::initialize);
         registrars.blockEntityTypes(ModBlockEntities::initialize);
         registrars.registrar(Registries.MOB_EFFECT, ModEffects::initialize);
-        registrars.menuTypes(ModMenus::initialize);
+        registrars.menuTypes(ModMenuTypes::initialize);
+
+        ModPackets.initialize(Balm.networking());
     }
 
 }

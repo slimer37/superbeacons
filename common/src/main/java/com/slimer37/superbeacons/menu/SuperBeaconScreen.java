@@ -2,6 +2,8 @@ package com.slimer37.superbeacons.menu;
 
 import com.google.common.collect.Lists;
 import com.slimer37.superbeacons.block.beacons.entity.SuperBeaconBlockEntity;
+import com.slimer37.superbeacons.networking.ServerboundSetSuperBeaconPacket;
+import net.blay09.mods.balm.api.Balm;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
@@ -14,7 +16,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.protocol.game.ServerboundSetBeaconPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.player.Inventory;
@@ -173,9 +174,11 @@ public class SuperBeaconScreen extends AbstractContainerScreen<SuperBeaconMenu> 
 
         @Override
         public void onPress() {
-            SuperBeaconScreen.this.minecraft
-                    .getConnection()
-                    .send(new ServerboundSetBeaconPacket(Optional.ofNullable(SuperBeaconScreen.this.primary), Optional.ofNullable(SuperBeaconScreen.this.secondary)));
+            Balm.networking().sendToServer(
+                    new ServerboundSetSuperBeaconPacket(
+                            Optional.ofNullable(SuperBeaconScreen.this.primary),
+                            Optional.ofNullable(SuperBeaconScreen.this.secondary))
+            );
             SuperBeaconScreen.this.minecraft.player.closeContainer();
         }
 

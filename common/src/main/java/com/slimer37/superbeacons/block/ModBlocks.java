@@ -1,6 +1,7 @@
 package com.slimer37.superbeacons.block;
 
 import com.slimer37.superbeacons.block.beacons.SuperBeaconBlock;
+import net.blay09.mods.balm.api.Balm;
 import net.blay09.mods.balm.world.level.block.BalmBlockRegistrar;
 import net.blay09.mods.balm.world.level.block.DeferredBlock;
 import net.minecraft.core.BlockPos;

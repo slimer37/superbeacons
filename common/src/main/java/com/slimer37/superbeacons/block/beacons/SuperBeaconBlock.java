@@ -3,6 +3,7 @@ package com.slimer37.superbeacons.block.beacons;
 import com.mojang.serialization.MapCodec;
 import com.slimer37.superbeacons.block.ModBlockEntities;
 import com.slimer37.superbeacons.block.beacons.entity.SuperBeaconBlockEntity;
+import net.blay09.mods.balm.api.Balm;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -47,7 +48,7 @@ public class SuperBeaconBlock extends BaseEntityBlock {
             return InteractionResult.SUCCESS;
         } else {
             if (level.getBlockEntity(pos) instanceof SuperBeaconBlockEntity beaconBlockEntity) {
-                player.openMenu(beaconBlockEntity);
+                Balm.networking().openMenu(player, beaconBlockEntity);
             }
 
             return InteractionResult.CONSUME;

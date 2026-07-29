@@ -5,7 +5,9 @@ import com.google.common.collect.Lists;
 import com.slimer37.superbeacons.block.ModBlockEntities;
 import com.slimer37.superbeacons.block.beacons.SuperBeaconBlock;
 import com.slimer37.superbeacons.effects.ModEffects;
+import com.slimer37.superbeacons.menu.ModMenuTypes;
 import com.slimer37.superbeacons.menu.SuperBeaconMenu;
+import net.blay09.mods.balm.api.menu.BalmMenuProvider;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -14,7 +16,9 @@ import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -24,16 +28,13 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.FastColor;
 import net.minecraft.world.LockCode;
-import net.minecraft.world.MenuProvider;
 import net.minecraft.world.Nameable;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
-import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BeaconBeamBlock;
 import net.minecraft.world.level.block.Blocks;
@@ -44,13 +45,10 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
-import java.util.stream.Collectors;
 
-public class SuperBeaconBlockEntity extends BlockEntity implements MenuProvider, Nameable {
+public class SuperBeaconBlockEntity extends BlockEntity implements BalmMenuProvider<SuperBeaconMenu.Data>, Nameable {
     private static final int MAX_LEVELS = 4;
     public static final List<List<Holder<MobEffect>>> BEACON_EFFECTS = List.of(
             List.of(ModEffects.SURVIVAL_FLIGHT, MobEffects.DIG_SPEED),
@@ -58,9 +56,6 @@ public class SuperBeaconBlockEntity extends BlockEntity implements MenuProvider,
             List.of(MobEffects.DAMAGE_BOOST),
             List.of(MobEffects.REGENERATION)
     );
-    private static final Set<Holder<MobEffect>> VALID_EFFECTS = (Set<Holder<MobEffect>>)BEACON_EFFECTS.stream()
-            .flatMap(Collection::stream)
-            .collect(Collectors.toSet());
     public static final int DATA_LEVELS = 0;
     public static final int DATA_PRIMARY = 1;
     public static final int DATA_SECONDARY = 2;
@@ -80,7 +75,7 @@ public class SuperBeaconBlockEntity extends BlockEntity implements MenuProvider,
     @Nullable
     private Component name;
     private LockCode lockKey = LockCode.NO_LOCK;
-    private final ContainerData dataAccess = new ContainerData() {
+    public final ContainerData dataAccess = new ContainerData() {
         @Override
         public int get(int index) {
             return switch (index) {
@@ -102,10 +97,10 @@ public class SuperBeaconBlockEntity extends BlockEntity implements MenuProvider,
                         SuperBeaconBlockEntity.playSound(SuperBeaconBlockEntity.this.level, SuperBeaconBlockEntity.this.worldPosition, SoundEvents.BEACON_POWER_SELECT);
                     }
 
-                    SuperBeaconBlockEntity.this.primaryPower = SuperBeaconBlockEntity.filterEffect(SuperBeaconMenu.decodeEffect(value));
+                    SuperBeaconBlockEntity.this.primaryPower = SuperBeaconMenu.decodeEffect(value);
                     break;
                 case 2:
-                    SuperBeaconBlockEntity.this.secondaryPower = SuperBeaconBlockEntity.filterEffect(SuperBeaconMenu.decodeEffect(value));
+                    SuperBeaconBlockEntity.this.secondaryPower = SuperBeaconMenu.decodeEffect(value);
             }
         }
 
@@ -114,11 +109,6 @@ public class SuperBeaconBlockEntity extends BlockEntity implements MenuProvider,
             return 3;
         }
     };
-
-    @Nullable
-    static Holder<MobEffect> filterEffect(@Nullable Holder<MobEffect> effect) {
-        return VALID_EFFECTS.contains(effect) ? effect : null;
-    }
 
     public SuperBeaconBlockEntity(BlockPos pos, BlockState blockState) {
         super(ModBlockEntities.SUPER_BEACON.value(), pos, blockState);
@@ -146,8 +136,7 @@ public class SuperBeaconBlockEntity extends BlockEntity implements MenuProvider,
                 : blockEntity.checkingBeamSections.getLast();
         int levelHeight = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
 
-        // check 10 blocks per tick
-        for (int height = 0; height < 10 && blockPos.getY() <= levelHeight; height++) {
+        for (int height = 0; height < BLOCKS_CHECK_PER_TICK && blockPos.getY() <= levelHeight; height++) {
             BlockState blockState = level.getBlockState(blockPos);
 
             // color beam if block is a beacon beam colorer
@@ -311,7 +300,7 @@ public class SuperBeaconBlockEntity extends BlockEntity implements MenuProvider,
     private static Holder<MobEffect> loadEffect(CompoundTag tag, String key) {
         if (tag.contains(key, 8)) {
             ResourceLocation resourceLocation = ResourceLocation.tryParse(tag.getString(key));
-            return resourceLocation == null ? null : (Holder)BuiltInRegistries.MOB_EFFECT.getHolder(resourceLocation).map(SuperBeaconBlockEntity::filterEffect).orElse(null);
+            return resourceLocation == null ? null : BuiltInRegistries.MOB_EFFECT.getHolder(resourceLocation).get();
         } else {
             return null;
         }
@@ -320,8 +309,8 @@ public class SuperBeaconBlockEntity extends BlockEntity implements MenuProvider,
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        this.primaryPower = loadEffect(tag, "primary_effect");
-        this.secondaryPower = loadEffect(tag, "secondary_effect");
+        this.primaryPower = loadEffect(tag, TAG_PRIMARY);
+        this.secondaryPower = loadEffect(tag, TAG_SECONDARY);
         if (tag.contains("CustomName", 8)) {
             this.name = parseCustomNameSafe(tag.getString("CustomName"), registries);
         }
@@ -332,8 +321,8 @@ public class SuperBeaconBlockEntity extends BlockEntity implements MenuProvider,
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        storeEffect(tag, "primary_effect", this.primaryPower);
-        storeEffect(tag, "secondary_effect", this.secondaryPower);
+        storeEffect(tag, TAG_PRIMARY, this.primaryPower);
+        storeEffect(tag, TAG_SECONDARY, this.secondaryPower);
         tag.putInt("Levels", this.levels);
         if (this.name != null) {
             tag.putString("CustomName", Component.Serializer.toJson(this.name, registries));
@@ -350,14 +339,6 @@ public class SuperBeaconBlockEntity extends BlockEntity implements MenuProvider,
     @Override
     public Component getCustomName() {
         return this.name;
-    }
-
-    @Nullable
-    @Override
-    public AbstractContainerMenu createMenu(int i, Inventory inventory, Player player) {
-        return BaseContainerBlockEntity.canUnlock(player, this.lockKey, this.getDisplayName())
-                ? new SuperBeaconMenu(i, inventory, this.dataAccess, ContainerLevelAccess.create(this.level, this.getBlockPos()))
-                : null;
     }
 
     @Override
@@ -396,6 +377,24 @@ public class SuperBeaconBlockEntity extends BlockEntity implements MenuProvider,
     public void setLevel(Level level) {
         super.setLevel(level);
         this.lastCheckY = level.getMinBuildHeight() - 1;
+    }
+
+    @Nullable
+    @Override
+    public SuperBeaconMenu createMenu(int containerId, Inventory inventory, Player player) {
+        return BaseContainerBlockEntity.canUnlock(player, this.lockKey, this.getDisplayName())
+                ? new SuperBeaconMenu(containerId, inventory, SuperBeaconBlockEntity.this)
+                : null;
+    }
+
+    @Override
+    public SuperBeaconMenu.Data getScreenOpeningData(ServerPlayer player) {
+        return new SuperBeaconMenu.Data(getBlockPos());
+    }
+
+    @Override
+    public StreamCodec<RegistryFriendlyByteBuf, SuperBeaconMenu.Data> getScreenStreamCodec() {
+        return SuperBeaconMenu.STREAM_CODEC;
     }
 
     public static class BeaconBeamSection {

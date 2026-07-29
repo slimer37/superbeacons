@@ -3,6 +3,7 @@ package com.slimer37.superbeacons.client;
 import com.slimer37.superbeacons.block.ModBlockEntities;
 import com.slimer37.superbeacons.block.ModBlocks;
 import com.slimer37.superbeacons.block.beacons.entity.SuperBeaconRenderer;
+import com.slimer37.superbeacons.menu.ModMenuScreens;
 import net.blay09.mods.balm.client.BalmClientRegistrars;
 import net.minecraft.client.renderer.RenderType;
 
@@ -18,6 +19,8 @@ public class SuperBeaconsClient {
         registrars.blockEntityRenderers(r ->
                 r.register(ModBlockEntities.SUPER_BEACON, context -> new SuperBeaconRenderer())
         );
+
+        registrars.menuScreens(ModMenuScreens::initialize);
     }
 
 }
