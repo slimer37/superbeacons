@@ -83,7 +83,9 @@ public class SuperBeaconMenu extends AbstractContainerMenu {
         if (!player.level().isClientSide) {
             ItemStack itemStack = this.paymentSlot.remove(this.paymentSlot.getMaxStackSize());
             if (!itemStack.isEmpty()) {
-                player.drop(itemStack, false);
+                if (!player.getInventory().add(itemStack)) {
+                    player.drop(itemStack, false);
+                }
             }
         }
     }
