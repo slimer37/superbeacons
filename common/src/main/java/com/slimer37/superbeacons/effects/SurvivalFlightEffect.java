@@ -34,7 +34,7 @@ public class SurvivalFlightEffect extends MobEffect {
     }
 
     public static <T extends Entity> void onEffectRemoved(T entity, MobEffectInstance instance) {
-        if (instance.getEffect().value() instanceof SurvivalFlightEffect && entity instanceof Player player && !player.isCreative()) {
+        if (instance.getEffect().value() instanceof SurvivalFlightEffect && entity instanceof Player player && !player.isCreative() && !player.isSpectator()) {
             player.getAbilities().mayfly = false;
             player.getAbilities().flying = false;
             player.onUpdateAbilities();
