@@ -12,7 +12,10 @@ import static com.slimer37.superbeacons.SuperBeacons.id;
 
 public class ModItems {
 
+    public static DeferredItem BEACON_CORE;
+
     public static void initialize(BalmItemRegistrar items) {
+        BEACON_CORE = items.register("beacon_core", p -> new Item(p.stacksTo(1))).asDeferredItem();
     }
 
     public static void initialize(BalmCreativeModeTabRegistrar creativeModeTabs) {
@@ -22,6 +25,7 @@ public class ModItems {
                         .displayItems((displayParameters, output) -> {
                             output.accept(ModBlocks.KILO_BEACON);
                             output.accept(ModBlocks.NETHER_STAR_BLOCK);
+                            output.accept(BEACON_CORE);
                         })
         );
     }

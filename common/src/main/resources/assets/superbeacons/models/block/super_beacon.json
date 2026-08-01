@@ -5,8 +5,7 @@
   "textures": {
     "particle": "minecraft:block/glass",
     "glass": "minecraft:block/glass",
-    "base": "minecraft:block/obsidian",
-    "beacon": "minecraft:block/beacon"
+    "base": "minecraft:block/obsidian"
   },
   "elements": [
     {
@@ -142,74 +141,6 @@
             16
           ],
           "texture": "#base"
-        }
-      }
-    },
-    {
-      "from": [
-        3,
-        3,
-        3
-      ],
-      "to": [
-        13,
-        14,
-        13
-      ],
-      "faces": {
-        "down": {
-          "uv": [
-            3,
-            3,
-            13,
-            13
-          ],
-          "texture": "#beacon"
-        },
-        "up": {
-          "uv": [
-            3,
-            3,
-            13,
-            13
-          ],
-          "texture": "#beacon"
-        },
-        "north": {
-          "uv": [
-            3,
-            2,
-            13,
-            13
-          ],
-          "texture": "#beacon"
-        },
-        "south": {
-          "uv": [
-            3,
-            2,
-            13,
-            13
-          ],
-          "texture": "#beacon"
-        },
-        "west": {
-          "uv": [
-            3,
-            2,
-            13,
-            13
-          ],
-          "texture": "#beacon"
-        },
-        "east": {
-          "uv": [
-            3,
-            2,
-            13,
-            13
-          ],
-          "texture": "#beacon"
         }
       }
     }

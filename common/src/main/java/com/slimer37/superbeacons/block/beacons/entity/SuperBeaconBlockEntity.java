@@ -5,7 +5,6 @@ import com.google.common.collect.Lists;
 import com.slimer37.superbeacons.block.ModBlockEntities;
 import com.slimer37.superbeacons.block.beacons.SuperBeaconBlock;
 import com.slimer37.superbeacons.effects.ModEffects;
-import com.slimer37.superbeacons.menu.ModMenuTypes;
 import com.slimer37.superbeacons.menu.SuperBeaconMenu;
 import net.blay09.mods.balm.api.menu.BalmMenuProvider;
 import net.minecraft.advancements.CriteriaTriggers;
@@ -16,6 +15,7 @@ import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
@@ -311,7 +311,7 @@ public class SuperBeaconBlockEntity extends BlockEntity implements BalmMenuProvi
         super.loadAdditional(tag, registries);
         this.primaryPower = loadEffect(tag, TAG_PRIMARY);
         this.secondaryPower = loadEffect(tag, TAG_SECONDARY);
-        if (tag.contains("CustomName", 8)) {
+        if (tag.contains("CustomName", StringTag.TAG_STRING)) {
             this.name = parseCustomNameSafe(tag.getString("CustomName"), registries);
         }
 

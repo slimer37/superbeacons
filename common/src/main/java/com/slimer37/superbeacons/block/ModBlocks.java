@@ -22,7 +22,7 @@ public class ModBlocks {
                         it -> it
                                 .strength(3.0f)
                                 .mapColor(MapColor.DIAMOND)
-                                .lightLevel(s -> 15)
+                                .lightLevel(s -> s.getValue(SuperBeaconBlock.HAS_CORE) ? 15 : 0)
                                 .noOcclusion()
                                 .isRedstoneConductor(ModBlocks::never))
                 .withDefaultItem()

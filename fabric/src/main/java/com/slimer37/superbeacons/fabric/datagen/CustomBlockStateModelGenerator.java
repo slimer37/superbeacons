@@ -27,7 +27,7 @@ public class CustomBlockStateModelGenerator {
         generator.blockStateOutput.accept(MultiVariantGenerator.multiVariant(beaconBlock, Variant.variant().with(VariantProperties.MODEL, modelId)));
 
         BEACON.create(beaconBlock,
-                new TextureMapping().putForced(CustomTextureSlots.BEACON_CORE, modelId.withPath(p -> p + "_core")),
+                new TextureMapping(),
                 generator.modelOutput);
     }
 }

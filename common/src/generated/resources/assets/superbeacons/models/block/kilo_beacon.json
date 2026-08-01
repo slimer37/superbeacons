@@ -1,6 +1,3 @@
 {
-  "parent": "superbeacons:block/super_beacon",
-  "textures": {
-    "beacon": "superbeacons:block/kilo_beacon_core"
-  }
+  "parent": "superbeacons:block/super_beacon"
 }
