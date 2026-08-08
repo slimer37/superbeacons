@@ -51,10 +51,10 @@ import java.util.Objects;
 public class SuperBeaconBlockEntity extends BlockEntity implements BalmMenuProvider<SuperBeaconMenu.Data>, Nameable {
     private static final int MAX_LEVELS = 4;
     public static final List<List<Holder<MobEffect>>> BEACON_EFFECTS = List.of(
-            List.of(ModEffects.SURVIVAL_FLIGHT, MobEffects.DIG_SPEED),
-            List.of(MobEffects.DAMAGE_RESISTANCE, MobEffects.JUMP),
-            List.of(MobEffects.DAMAGE_BOOST),
-            List.of(MobEffects.REGENERATION)
+            List.of(MobEffects.DIG_SLOWDOWN, MobEffects.DIG_SPEED),
+            List.of(MobEffects.DAMAGE_RESISTANCE, ModEffects.REACH),
+            List.of(ModEffects.MAX_HEALTH),
+            List.of(ModEffects.SURVIVAL_FLIGHT)
     );
     public static final int DATA_LEVELS = 0;
     public static final int DATA_PRIMARY = 1;
