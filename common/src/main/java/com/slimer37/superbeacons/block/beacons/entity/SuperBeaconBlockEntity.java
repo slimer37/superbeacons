@@ -79,9 +79,9 @@ public class SuperBeaconBlockEntity extends BlockEntity implements BalmMenuProvi
         @Override
         public int get(int index) {
             return switch (index) {
-                case 0 -> SuperBeaconBlockEntity.this.levels;
-                case 1 -> SuperBeaconMenu.encodeEffect(SuperBeaconBlockEntity.this.primaryPower);
-                case 2 -> SuperBeaconMenu.encodeEffect(SuperBeaconBlockEntity.this.secondaryPower);
+                case DATA_LEVELS -> SuperBeaconBlockEntity.this.levels;
+                case DATA_PRIMARY -> SuperBeaconMenu.encodeEffect(SuperBeaconBlockEntity.this.primaryPower);
+                case DATA_SECONDARY -> SuperBeaconMenu.encodeEffect(SuperBeaconBlockEntity.this.secondaryPower);
                 default -> 0;
             };
         }
@@ -89,24 +89,24 @@ public class SuperBeaconBlockEntity extends BlockEntity implements BalmMenuProvi
         @Override
         public void set(int index, int value) {
             switch (index) {
-                case 0:
+                case DATA_LEVELS:
                     SuperBeaconBlockEntity.this.levels = value;
                     break;
-                case 1:
+                case DATA_PRIMARY:
                     if (!SuperBeaconBlockEntity.this.level.isClientSide && !SuperBeaconBlockEntity.this.beamSections.isEmpty()) {
                         SuperBeaconBlockEntity.playSound(SuperBeaconBlockEntity.this.level, SuperBeaconBlockEntity.this.worldPosition, SoundEvents.BEACON_POWER_SELECT);
                     }
 
                     SuperBeaconBlockEntity.this.primaryPower = SuperBeaconMenu.decodeEffect(value);
                     break;
-                case 2:
+                case DATA_SECONDARY:
                     SuperBeaconBlockEntity.this.secondaryPower = SuperBeaconMenu.decodeEffect(value);
             }
         }
 
         @Override
         public int getCount() {
-            return 3;
+            return NUM_DATA_VALUES;
         }
     };
 
@@ -203,7 +203,7 @@ public class SuperBeaconBlockEntity extends BlockEntity implements BalmMenuProvi
                 if (!anyBaseBeforeThisTick && anyBaseThisTick) {
                     playSound(level, pos, SoundEvents.BEACON_ACTIVATE);
 
-                    for (ServerPlayer serverPlayer : level.getEntitiesOfClass(ServerPlayer.class, new AABB(x, y, z, x, y - 4, z).inflate(10.0, 5.0, 10.0))) {
+                    for (ServerPlayer serverPlayer : level.getEntitiesOfClass(ServerPlayer.class, new AABB(x, y, z, x, y - MAX_LEVELS, z).inflate(10.0, 5.0, 10.0))) {
                         CriteriaTriggers.CONSTRUCT_BEACON.trigger(serverPlayer, blockEntity.levels);
                     }
                 } else if (anyBaseBeforeThisTick && !anyBaseThisTick) {
@@ -216,7 +216,7 @@ public class SuperBeaconBlockEntity extends BlockEntity implements BalmMenuProvi
     private static int updateBase(Level level, int x, int y, int z) {
         int i = 0;
 
-        for (int j = 1; j <= 4; i = j++) {
+        for (int j = 1; j <= MAX_LEVELS; i = j++) {
             int k = y - j;
             if (k < level.getMinBuildHeight()) {
                 break;
@@ -253,7 +253,7 @@ public class SuperBeaconBlockEntity extends BlockEntity implements BalmMenuProvi
         if (!level.isClientSide && primaryEffect != null) {
             double d = beaconLevel * 10 + 10;
             int i = 0;
-            if (beaconLevel >= 4 && Objects.equals(primaryEffect, secondaryEffect)) {
+            if (beaconLevel >= MAX_LEVELS && Objects.equals(primaryEffect, secondaryEffect)) {
                 i = 1;
             }
 
@@ -265,7 +265,7 @@ public class SuperBeaconBlockEntity extends BlockEntity implements BalmMenuProvi
                 player.addEffect(new MobEffectInstance(primaryEffect, j, i, true, true));
             }
 
-            if (beaconLevel >= 4 && !Objects.equals(primaryEffect, secondaryEffect) && secondaryEffect != null) {
+            if (beaconLevel >= MAX_LEVELS && !Objects.equals(primaryEffect, secondaryEffect) && secondaryEffect != null) {
                 for (Player player : list) {
                     player.addEffect(new MobEffectInstance(secondaryEffect, j, 0, true, true));
                 }
