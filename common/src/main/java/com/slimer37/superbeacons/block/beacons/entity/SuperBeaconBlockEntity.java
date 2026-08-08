@@ -114,78 +114,91 @@ public class SuperBeaconBlockEntity extends BlockEntity implements BalmMenuProvi
         super(ModBlockEntities.SUPER_BEACON.value(), pos, blockState);
     }
 
+    public boolean HasCore() {
+        return getBlockState().getValue(SuperBeaconBlock.HAS_CORE);
+    }
+
     public static void tick(Level level, BlockPos pos, BlockState state, SuperBeaconBlockEntity blockEntity) {
         int x = pos.getX();
         int y = pos.getY();
         int z = pos.getZ();
 
-        BlockPos blockPos;
-        // initialize lastCheckY as the block this beacon is on (starts inside void from setLevel)
-        if (blockEntity.lastCheckY < y) {
-            blockPos = pos;
-            blockEntity.checkingBeamSections = Lists.newArrayList();
-            blockEntity.checkingBeamSections.add(new BeaconBeamSection(SuperBeaconBlock.BaseColor));
-            blockEntity.lastCheckY = pos.getY() - 1;
-        } else {
-            // otherwise set blockpos to continue from the last y check
-            blockPos = new BlockPos(x, blockEntity.lastCheckY + 1, z);
-        }
-
-        BeaconBeamSection lastBeaconBeamSection = blockEntity.checkingBeamSections.isEmpty()
-                ? null
-                : blockEntity.checkingBeamSections.getLast();
+        int oldLevels = blockEntity.levels;
         int levelHeight = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
 
-        for (int height = 0; height < BLOCKS_CHECK_PER_TICK && blockPos.getY() <= levelHeight; height++) {
-            BlockState blockState = level.getBlockState(blockPos);
+        if (state.getValue(SuperBeaconBlock.HAS_CORE)) {
 
-            // color beam if block is a beacon beam colorer
-            if (blockState.getBlock() instanceof BeaconBeamBlock beaconBeamBlock) {
-                int currentSectionColor = beaconBeamBlock.getColor().getTextureDiffuseColor();
-                if (blockEntity.checkingBeamSections.size() <= 1) {
-                    lastBeaconBeamSection = new BeaconBeamSection(currentSectionColor);
-                    blockEntity.checkingBeamSections.add(lastBeaconBeamSection);
-                } else if (lastBeaconBeamSection != null) {
-                    if (currentSectionColor == lastBeaconBeamSection.color) {
-                        lastBeaconBeamSection.increaseHeight();
-                    } else {
-                        lastBeaconBeamSection = new BeaconBeamSection(FastColor.ARGB32.average(lastBeaconBeamSection.color, currentSectionColor));
-                        blockEntity.checkingBeamSections.add(lastBeaconBeamSection);
-                    }
-                }
+            BlockPos blockPos;
+            // initialize lastCheckY as the block this beacon is on (starts inside void from setLevel)
+            if (blockEntity.lastCheckY < y) {
+                blockPos = pos;
+                blockEntity.checkingBeamSections = Lists.newArrayList();
+                blockEntity.checkingBeamSections.add(new BeaconBeamSection(SuperBeaconBlock.BaseColor));
+                blockEntity.lastCheckY = pos.getY() - 1;
             } else {
-                // getLightBlock is just a transparency check (occluders/full blocks return 15)
-                // if the block occludes then we'll say it blocks the beam and set lastCheckY to height limit to conclude
-                if (lastBeaconBeamSection == null || blockState.getLightBlock(level, blockPos) >= 15 && !blockState.is(Blocks.BEDROCK)) {
-                    blockEntity.checkingBeamSections.clear();
-                    blockEntity.lastCheckY = levelHeight;
-                    break;
+                // otherwise set blockpos to continue from the last y check
+                blockPos = new BlockPos(x, blockEntity.lastCheckY + 1, z);
+            }
+
+            BeaconBeamSection lastBeaconBeamSection = blockEntity.checkingBeamSections.isEmpty()
+                    ? null
+                    : blockEntity.checkingBeamSections.getLast();
+
+            for (int height = 0; height < BLOCKS_CHECK_PER_TICK && blockPos.getY() <= levelHeight; height++) {
+                BlockState blockState = level.getBlockState(blockPos);
+
+                // color beam if block is a beacon beam colorer
+                if (blockState.getBlock() instanceof BeaconBeamBlock beaconBeamBlock) {
+                    int currentSectionColor = beaconBeamBlock.getColor().getTextureDiffuseColor();
+                    if (blockEntity.checkingBeamSections.size() <= 1) {
+                        lastBeaconBeamSection = new BeaconBeamSection(currentSectionColor);
+                        blockEntity.checkingBeamSections.add(lastBeaconBeamSection);
+                    } else if (lastBeaconBeamSection != null) {
+                        if (currentSectionColor == lastBeaconBeamSection.color) {
+                            lastBeaconBeamSection.increaseHeight();
+                        } else {
+                            lastBeaconBeamSection = new BeaconBeamSection(FastColor.ARGB32.average(lastBeaconBeamSection.color, currentSectionColor));
+                            blockEntity.checkingBeamSections.add(lastBeaconBeamSection);
+                        }
+                    }
+                } else {
+                    // getLightBlock is just a transparency check (occluders/full blocks return 15)
+                    // if the block occludes then we'll say it blocks the beam and set lastCheckY to height limit to conclude
+                    if (lastBeaconBeamSection == null || blockState.getLightBlock(level, blockPos) >= 15 && !blockState.is(Blocks.BEDROCK)) {
+                        blockEntity.checkingBeamSections.clear();
+                        blockEntity.lastCheckY = levelHeight;
+                        break;
+                    }
+
+                    lastBeaconBeamSection.increaseHeight();
                 }
 
-                lastBeaconBeamSection.increaseHeight();
+                blockPos = blockPos.above();
+                blockEntity.lastCheckY++;
+            }
+            // check base levels every 80 ticks
+            if (level.getGameTime() % 80L == 0L) {
+                if (!blockEntity.beamSections.isEmpty()) {
+                    blockEntity.levels = updateBase(level, x, y, z);
+                }
+
+                // if has levels and showing beam apply effects
+                if (blockEntity.levels > 0 && !blockEntity.beamSections.isEmpty()) {
+                    applyEffects(level, pos, blockEntity.levels, blockEntity.primaryPower, blockEntity.secondaryPower);
+                }
             }
 
-            blockPos = blockPos.above();
-            blockEntity.lastCheckY++;
-        }
-
-        int oldLevels = blockEntity.levels;
-
-        // check base levels every 80 ticks
-        if (level.getGameTime() % 80L == 0L) {
-            if (!blockEntity.beamSections.isEmpty()) {
-                blockEntity.levels = updateBase(level, x, y, z);
+            // play ambience every 100 ticks (lasts 80 ticks normally but played at 0.8 pitch)
+            if (level.getGameTime() % 100L == 0L && !blockEntity.beamSections.isEmpty() && blockEntity.levels > 0) {
+                level.playSound(null, pos, SoundEvents.BEACON_AMBIENT, SoundSource.BLOCKS, 1.0F, 0.8F);
             }
+        } else if (oldLevels > 0) {
+            blockEntity.levels = 0;
 
-            // if has levels and showing beam apply effects
-            if (blockEntity.levels > 0 && !blockEntity.beamSections.isEmpty()) {
-                applyEffects(level, pos, blockEntity.levels, blockEntity.primaryPower, blockEntity.secondaryPower);
+            if (!blockEntity.checkingBeamSections.isEmpty()) {
+                blockEntity.lastCheckY = levelHeight;
+                blockEntity.checkingBeamSections.clear();
             }
-        }
-
-        // play ambience every 100 ticks (lasts 80 ticks normally but played at 0.8 pitch)
-        if (level.getGameTime() % 100L == 0L && !blockEntity.beamSections.isEmpty()) {
-            level.playSound(null, pos, SoundEvents.BEACON_AMBIENT, SoundSource.BLOCKS, 1.0F, 0.8F);
         }
 
         // if the lastCheckY reached world height we successfully found an unoccluded column to the sky
@@ -278,7 +291,7 @@ public class SuperBeaconBlockEntity extends BlockEntity implements BalmMenuProvi
     }
 
     public List<BeaconBeamSection> getBeamSections() {
-        return (List<BeaconBeamSection>)(this.levels == 0 ? ImmutableList.of() : this.beamSections);
+        return (List<BeaconBeamSection>) (this.levels == 0 ? ImmutableList.of() : this.beamSections);
     }
 
     public ClientboundBlockEntityDataPacket getUpdatePacket() {
