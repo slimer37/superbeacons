@@ -10,6 +10,7 @@ import net.minecraft.data.models.model.TextureMapping;
 import net.minecraft.data.models.model.TextureSlot;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 
 import java.util.Optional;
 
@@ -27,7 +28,7 @@ public class CustomBlockStateModelGenerator {
         generator.blockStateOutput.accept(MultiVariantGenerator.multiVariant(beaconBlock, Variant.variant().with(VariantProperties.MODEL, modelId)));
 
         BEACON.create(beaconBlock,
-                new TextureMapping(),
+                new TextureMapping().putForced(CustomTextureSlots.BEACON_BASE, TextureMapping.getBlockTexture(Blocks.NETHERITE_BLOCK)),
                 generator.modelOutput);
     }
 }

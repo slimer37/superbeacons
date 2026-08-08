@@ -1,3 +1,6 @@
 {
-  "parent": "superbeacons:block/super_beacon"
+  "parent": "superbeacons:block/super_beacon",
+  "textures": {
+    "base": "minecraft:block/netherite_block"
+  }
 }
