@@ -7,6 +7,9 @@ import com.slimer37.superbeacons.block.beacons.entity.SuperBeaconBlockEntity;
 import com.slimer37.superbeacons.item.ModItems;
 import net.blay09.mods.balm.api.Balm;
 import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
@@ -64,14 +67,14 @@ public class SuperBeaconBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
         if (level.isClientSide) {
-            return InteractionResult.FAIL;
+            if (player.isShiftKeyDown()) {
+                return state.getValue(HAS_CORE) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+            }
         } else {
             if (level.getBlockEntity(pos) instanceof SuperBeaconBlockEntity beaconBlockEntity) {
                 if (player.isShiftKeyDown()) {
                     if (state.getValue(HAS_CORE)) {
-                        if (!player.hasInfiniteMaterials()) {
-                            player.setItemInHand(InteractionHand.MAIN_HAND, ModItems.BEACON_CORE.createStack());
-                        }
+                        player.setItemInHand(InteractionHand.MAIN_HAND, ModItems.BEACON_CORE.createStack());
                         state = state.setValue(HAS_CORE, false);
                         level.setBlockAndUpdate(pos, state);
                         return InteractionResult.SUCCESS;
@@ -82,9 +85,9 @@ public class SuperBeaconBlock extends BaseEntityBlock {
 
                 Balm.networking().openMenu(player, beaconBlockEntity);
             }
-
-            return InteractionResult.SUCCESS;
         }
+
+        return InteractionResult.SUCCESS;
     }
 
     @Override
@@ -94,9 +97,10 @@ public class SuperBeaconBlock extends BaseEntityBlock {
         }
 
         if (!state.getValue(HAS_CORE)) {
-            stack.consume(1, player);
+            level.playSound(null, pos, SoundEvents.STONE_PLACE, SoundSource.BLOCKS);
 
             if (!level.isClientSide) {
+                stack.shrink(1);
                 state = state.setValue(HAS_CORE, true);
                 level.setBlockAndUpdate(pos, state);
             }
